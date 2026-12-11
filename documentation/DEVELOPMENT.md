@@ -25,9 +25,22 @@ ox_lib, oxmysql
 | clutch_core | `getVersion()` | version du framework (client & serveur) |
 | clutch_core | `log(level, msg)` | log serveur centralisé |
 | clutch_identity | `getIdentifier(source)` | identifiant stable (serveur) |
+| clutch_identity | `getProfile(source)` | profil complet en cache, SQL (serveur) |
+| clutch_identity | `getField(source, field, default)` | lit un champ du profil (serveur) |
+| clutch_identity | `setGrade(source, grade)` | change le grade en base + cache (serveur) |
+| clutch_identity | `getProfile()` | profil public reçu, lecture seule (client) |
 | clutch_permissions | `getGrade(source)` | grade d'un joueur (serveur) |
 | clutch_permissions | `hasPermission(source, grade)` | contrôle de droits (serveur) |
 | clutch_permissions | `setGrade(source, grade)` | attribution en mémoire (serveur) |
+
+## Flux d'identification (Phase 2)
+1. `playerConnecting` → clutch_identity vérifie les bans (table `clutch_bans`) via deferrals.
+2. Le client, session réseau prête, déclenche `clutch:identity:clientReady`.
+3. Le serveur charge **ou crée** la ligne `clutch_players`, la met en cache, transmet le grade à `clutch_permissions`, et renvoie un profil « public » (sous-ensemble sûr).
+4. Le client reçoit `clutch:identity:loaded` puis émet `clutch:identity:clientProfileReady` pour le HUD (Phase 5).
+5. `playerDropped` → le serveur ajoute le temps de session à `playtime`.
+
+> Note FiveM : les globals du noyau (`Config`, `Clutch`, `CLUTCH`) ne sont PAS partagés entre ressources. Toute ressource qui en a besoin inclut les fichiers via `@clutch_core/shared/*.lua` dans ses `shared_scripts` (voir fxmanifest de clutch_identity).
 
 ## Règles anti-triche (rappel section 19)
 - Valider tous les arguments reçus côté serveur (`Clutch.isNumberInRange`, etc.).
