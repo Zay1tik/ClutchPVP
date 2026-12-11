@@ -108,6 +108,11 @@ RegisterCommand('duel', function(source, args)
     local sub = (args[1] or ''):lower()
 
     if sub == 'invite' then
+        -- Anti-spam d'invitations (rate limit centralisé, non bloquant si absent).
+        local okRL, allowed = pcall(function() return exports.clutch_security:allow(src, 'cmd:invite') end)
+        if okRL and allowed == false then
+            return TriggerClientEvent('clutch:notify', src, 'bad', 'Trop d\'invitations envoyées, patiente un instant.')
+        end
         local target = tonumber(args[2])
         if not target or not GetPlayerName(target) then
             return TriggerClientEvent('clutch:notify', src, 'bad', 'Joueur introuvable. Usage : /duel invite <id> [arène] [manches]')

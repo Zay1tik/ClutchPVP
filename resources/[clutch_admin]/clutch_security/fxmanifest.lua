@@ -4,10 +4,14 @@ lua54 'yes'
 
 name 'clutch_security'
 author 'CLUTCH PVP'
-description 'Anti-triche serveur : validation events, rate limiting'
-version '0.1.0'
+description 'Anti-triche serveur : rate limiting, validation d\'arguments, flags/alertes (section 19)'
+version '0.12.0'
 
-dependencies { 'clutch_core', 'clutch_permissions', }
+dependencies { 'clutch_core', 'clutch_permissions', 'clutch_logs' }
 
--- Scripts ajoutés à la Phase 12. Ressource déclarée dès la Phase 1 pour figer
--- l'architecture et les dépendances.
+shared_scripts {
+    '@clutch_core/shared/config.lua',
+    '@clutch_core/shared/utils.lua',
+    'config.lua',
+}
+server_scripts { 'server/main.lua' }

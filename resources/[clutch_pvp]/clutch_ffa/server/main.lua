@@ -113,13 +113,25 @@ RegisterNetEvent('clutch:ffa:leave', function() leaveFFA(source) end)
 RegisterNetEvent('clutch:ffa:death', function(killerId, weaponHash)
     local victim = source
     if not inFFA[victim] or dead[victim] then return end
+
+    -- Assainit l'argument tueur (un client peut envoyer n'importe quoi).
+    local okI, kid = pcall(function() return exports.clutch_security:int(killerId, 1) end)
+    killerId = (okI and kid) or nil
+
+    -- Contrôle anti-triche centralisé : plausibilité du rapport de mort.
+    -- victimOk=false -> rapport ignoré (spam/forge). creditKiller gère le crédit.
+    local victimOk, creditKiller = true, true
+    local okS, vOk, cK = pcall(function() return exports.clutch_security:deathCheck(victim, killerId, 'ffa') end)
+    if okS then victimOk, creditKiller = vOk, cK end
+    if not victimOk then return end
+
     dead[victim] = true
 
     sDeaths[victim] = (sDeaths[victim] or 0) + 1
     exports.clutch_stats:addDeath(victim)
     exports.clutch_killstreak:reset(victim)
 
-    if killerId and killerId ~= victim and inFFA[killerId] then
+    if creditKiller and killerId and killerId ~= victim and inFFA[killerId] then
         sKills[killerId] = (sKills[killerId] or 0) + 1
         exports.clutch_stats:addKill(killerId)
         exports.clutch_killstreak:addKill(killerId)

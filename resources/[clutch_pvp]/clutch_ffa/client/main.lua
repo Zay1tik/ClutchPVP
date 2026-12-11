@@ -84,7 +84,9 @@ CreateThread(function()
             end
             Wait(1000)
         else
-            Wait(1000)
+            -- Hors combat : la boucle dort plus longtemps (quasi nulle en CPU
+            -- même à 128 joueurs, puisque seuls les joueurs en FFA travaillent).
+            Wait(2000)
         end
     end
 end)

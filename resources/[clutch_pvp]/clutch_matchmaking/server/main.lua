@@ -57,6 +57,10 @@ end
 
 -- ---------- Enqueue / dequeue ----------
 exports('enqueue', function(src, key)
+    -- Anti-spam de file (rate limit centralisé, non bloquant si la ressource manque).
+    local okRL, allowed = pcall(function() return exports.clutch_security:allow(src, 'cmd:queue') end)
+    if okRL and allowed == false then return notify(src, 'bad', 'Trop de requêtes, patiente un instant.') end
+
     local cfg = modes[key]
     if not cfg then return notify(src, 'bad', 'Mode inconnu : ' .. tostring(key)) end
     if isBusy(src) then return notify(src, 'bad', 'Tu es déjà en match.') end
