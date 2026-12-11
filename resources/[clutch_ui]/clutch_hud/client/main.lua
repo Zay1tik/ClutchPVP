@@ -31,6 +31,8 @@ end)
 -- ---------- Duel 1v1 (score en direct + écran de fin) ----------
 RegisterNetEvent('clutch:duel:score', function(data) send('duel:score', data) end)
 RegisterNetEvent('clutch:duel:end',   function(data) send('duel:end', data) end)
+RegisterNetEvent('clutch:team:score', function(data) send('duel:score', data) end)  -- réutilise le widget
+RegisterNetEvent('clutch:team:end',   function(data) send('duel:end', data) end)
 
 -- ---------- Notifications (locales ou serveur) ----------
 local function notify(ntype, text)

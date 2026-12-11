@@ -40,6 +40,15 @@ ox_lib, oxmysql
 | clutch_killstreak | `addKill(source)` / `reset(source)` / `getStreak(source)` | séries (serveur) |
 | clutch_ffa | `isInFFA(source)` | état FFA d'un joueur (serveur) |
 | clutch_duel | `isInDuel(source)` | état duel d'un joueur (serveur) |
+| clutch_teams | `getMembers`/`isInParty`/`isLeader`/`getSize`/`disband` | parties (serveur) |
+| clutch_teammatch | `registerMode`/`enqueue`/`dequeue`/`isInMatch` | moteur de match équipe (serveur) |
+
+## Modes par équipe 2v2/5v5 (Phase 8)
+- `clutch_teammatch` est un moteur générique : `clutch_2v2` et `clutch_5v5` ne font qu'enregistrer leur config (taille, manches, arènes) et exposer `/2v2`/`/5v5 queue|leave`.
+- **Instances** : chaque match reçoit un *routing bucket* unique (`SetPlayerRoutingBucket`) ; les joueurs ne voient que leur match. Retour au bucket 0 à la fin.
+- **Équilibrage** : snake draft par ELO pour les solos ; parties complètes = équipe. Matchmaking avancé = Phase 9.
+- HUD : `clutch:team:score` / `clutch:team:end` réutilisent les widgets NUI du duel.
+- Exclusion mutuelle FFA / duel / match équipe (gardes croisées via les exports `isInFFA`/`isInDuel`/`isInMatch`).
 | clutch_hud | `notify(ntype, text)` | notification NUI (client) |
 | clutch_identity | `flush(source)` | force l'écriture en base d'un joueur (serveur) |
 | clutch_stats | `recordMatch(source, data)` / `getHistory(source, limit)` | historique des matchs (serveur) |

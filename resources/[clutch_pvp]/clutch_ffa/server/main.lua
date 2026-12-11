@@ -74,6 +74,11 @@ RegisterNetEvent('clutch:ffa:join', function(arenaKey)
         TriggerClientEvent('clutch:notify', src, 'bad', 'Termine ton duel avant de rejoindre le FFA.')
         return
     end
+    local okTm, inTm = pcall(function() return exports.clutch_teammatch:isInMatch(src) end)
+    if okTm and inTm then
+        TriggerClientEvent('clutch:notify', src, 'bad', 'Termine ton match avant de rejoindre le FFA.')
+        return
+    end
     if not FFA.Arenas[arenaKey] then arenaKey = FFA.DefaultArena end
     inFFA[src]   = arenaKey
     sKills[src]  = 0

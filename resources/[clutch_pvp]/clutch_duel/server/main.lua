@@ -13,8 +13,10 @@ local function name(src) return GetPlayerName(src) or 'Joueur' end
 --- Un joueur est-il occupé (duel en cours ou FFA) ?
 local function isBusy(src)
     if playerDuel[src] then return true end
-    local ok, inFfa = pcall(function() return exports.clutch_ffa:isInFFA(src) end)
-    return ok and inFfa or false
+    local okF, inFfa = pcall(function() return exports.clutch_ffa:isInFFA(src) end)
+    if okF and inFfa then return true end
+    local okT, inTm = pcall(function() return exports.clutch_teammatch:isInMatch(src) end)
+    return okT and inTm or false
 end
 exports('isInDuel', function(source) return playerDuel[source] ~= nil end)
 

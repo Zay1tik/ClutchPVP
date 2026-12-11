@@ -4,10 +4,13 @@ lua54 'yes'
 
 name 'clutch_2v2'
 author 'CLUTCH PVP'
-description 'Mode 2v2 par équipes en instances isolées'
-version '0.1.0'
+description 'Mode 2v2 par équipe (s appuie sur clutch_teammatch)'
+version '0.8.0'
 
-dependencies { 'clutch_core', 'clutch_matchmaking', 'clutch_weapons', }
+dependencies { 'clutch_core', 'clutch_teammatch', 'clutch_teams' }
 
--- Scripts ajoutés à la Phase 8. Ressource déclarée dès la Phase 1 pour figer
--- l'architecture et les dépendances.
+shared_scripts {
+    '@clutch_core/shared/config.lua',
+    'config.lua',
+}
+server_scripts { 'server/main.lua' }
