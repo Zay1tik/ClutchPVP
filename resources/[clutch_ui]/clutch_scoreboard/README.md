@@ -1,11 +1,7 @@
 # clutch_scoreboard
 
-Scoreboard NUI dynamique
+Scoreboard NUI dynamique (remplace l'affichage natif de la Phase 4).
 
-**Statut :** structure créée en Phase 1. Implémentation prévue en **Phase 5**.
+**Statut :** implémenté en **Phase 5**. Données réelles via `clutch:ffa:scoreboard`.
 
-## Dépendances
-`clutch_core,clutch_stats`
-
-## À implémenter
-Voir le cahier des charges (message initial) et `documentation/DEVELOPMENT.md`.
+Affiché tant qu'on maintient la touche scoreboard (INPUT_MULTIPLAYER_INFO, « Z » par défaut). Classement par kills, K/D calculé, thème esports.

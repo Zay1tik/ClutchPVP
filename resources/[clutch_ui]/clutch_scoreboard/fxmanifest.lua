@@ -4,10 +4,17 @@ lua54 'yes'
 
 name 'clutch_scoreboard'
 author 'CLUTCH PVP'
-description 'Scoreboard NUI dynamique'
-version '0.1.0'
+description 'Scoreboard NUI dynamique (remplace l affichage natif)'
+version '0.5.0'
 
-dependencies { 'clutch_core', 'clutch_stats', }
+dependencies { 'clutch_core' }
 
--- Scripts ajoutés à la Phase 5. Ressource déclarée dès la Phase 1 pour figer
--- l'architecture et les dépendances.
+shared_scripts { '@clutch_core/shared/config.lua' }
+client_scripts { 'client/main.lua' }
+
+ui_page 'html/index.html'
+files {
+    'html/index.html',
+    'html/style.css',
+    'html/app.js',
+}

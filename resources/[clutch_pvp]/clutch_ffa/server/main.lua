@@ -1,25 +1,46 @@
---[[ clutch_ffa — SERVEUR (Phase 4). Orchestrateur du mode, 100% autoritaire.
-     Gère : entrée/sortie, détection des morts (rapportées par la victime puis
-     VALIDÉES ici), attribution kills/morts, killstreaks, killfeed, scoreboard
-     de session, respawn différé, limites de zone, déconnexions.
-     Note anti-triche : la mort est signalée par le client de la victime ; le
-     durcissement (rate limiting, cohérence) est prévu en Phase 12 (clutch_security). ]]
+--[[ clutch_ffa — SERVEUR (Phase 4 + HUD Phase 5). Orchestrateur, 100% autoritaire.
+     Gère : entrée/sortie, détection des morts (rapportée par la victime puis
+     VALIDÉE ici), kills/morts, killstreaks, killfeed, scoreboard de session,
+     respawn différé, limites de zone, déconnexions, et pousse les données
+     réelles au HUD NUI (clutch_hud).
+     Anti-triche du rapport de mort : durcissement prévu en Phase 12. ]]
 
 local inFFA   = {}  -- [source] = clé d'arène
-local dead    = {}  -- [source] = true entre la mort et le respawn (anti-doublon)
-local sKills  = {}  -- kills de SESSION (scoreboard, repartent de 0 à chaque run)
+local dead    = {}  -- [source] = true entre mort et respawn (anti-doublon)
+local sKills  = {}  -- kills de SESSION (scoreboard)
 local sDeaths = {}
 
 local function arenaOf(src) return FFA.Arenas[inFFA[src]] end
+local function randomSpawn(arena) return arena.spawns[math.random(#arena.spawns)] end
 
-local function randomSpawn(arena)
-    return arena.spawns[math.random(#arena.spawns)]
+local function playerCount()
+    local n = 0
+    for _ in pairs(inFFA) do n = n + 1 end
+    return n
 end
 
---- Construit et diffuse le scoreboard de session aux joueurs en FFA.
+-- ---------- HUD (données réelles poussées au client) ----------
+local function pushHud(src)
+    if not inFFA[src] then return end
+    TriggerClientEvent('clutch:hud:set', src, {
+        mode    = 'FFA',
+        state   = 'En cours',
+        kills   = sKills[src] or 0,
+        deaths  = sDeaths[src] or 0,
+        kd      = Clutch.kd(sKills[src] or 0, sDeaths[src] or 0),
+        streak  = exports.clutch_killstreak:getStreak(src),
+        players = playerCount(),
+    })
+end
+
+local function refreshAllHud()
+    for src in pairs(inFFA) do pushHud(src) end
+end
+
+-- ---------- Scoreboard de session ----------
 local function broadcastScoreboard()
     local list = {}
-    for src, _ in pairs(inFFA) do
+    for src in pairs(inFFA) do
         list[#list + 1] = {
             name   = GetPlayerName(src) or 'Joueur',
             kills  = sKills[src] or 0,
@@ -27,12 +48,12 @@ local function broadcastScoreboard()
         }
     end
     table.sort(list, function(a, b) return a.kills > b.kills end)
-    for src, _ in pairs(inFFA) do
+    for src in pairs(inFFA) do
         TriggerClientEvent('clutch:ffa:scoreboard', src, list)
     end
 end
 
---- Fait (re)spawn un joueur dans son arène + lui redonne son loadout.
+-- ---------- (Re)spawn ----------
 local function spawnInArena(src)
     local arena = arenaOf(src)
     if not arena then return end
@@ -40,74 +61,75 @@ local function spawnInArena(src)
     local sp = randomSpawn(arena)
     TriggerClientEvent('clutch:ffa:spawn', src, sp, arena.zone, FFA.SpawnProtection)
     exports.clutch_weapons:giveLoadout(src)
+    pushHud(src)
 end
 
---- Entrée en FFA.
+-- ---------- Entrée en FFA ----------
 RegisterNetEvent('clutch:ffa:join', function(arenaKey)
     local src = source
     if inFFA[src] then return end
     if not FFA.Arenas[arenaKey] then arenaKey = FFA.DefaultArena end
-    inFFA[src]  = arenaKey
+    inFFA[src]   = arenaKey
     sKills[src]  = 0
     sDeaths[src] = 0
+    TriggerClientEvent('clutch:hud:show', src, {
+        mode = 'FFA', state = 'En cours', kills = 0, deaths = 0,
+        kd = 0.0, streak = 0, players = playerCount(),
+    })
     spawnInArena(src)
     broadcastScoreboard()
-    TriggerClientEvent('chat:addMessage', src, { args = { '^5CLUTCH FFA', 'Tu as rejoint ' .. FFA.Arenas[arenaKey].label .. ' — /ffa leave pour revenir au lobby.' } })
+    refreshAllHud()
+    TriggerClientEvent('clutch:notify', src, 'info', 'Arène : ' .. FFA.Arenas[arenaKey].label)
 end)
 
---- Sortie du FFA → retour lobby.
+-- ---------- Sortie → lobby ----------
 local function leaveFFA(src)
     if not inFFA[src] then return end
-    inFFA[src]  = nil
-    dead[src]   = nil
-    sKills[src]  = nil
-    sDeaths[src] = nil
+    inFFA[src] = nil; dead[src] = nil; sKills[src] = nil; sDeaths[src] = nil
+    TriggerClientEvent('clutch:hud:hide', src)
     TriggerClientEvent('clutch:ffa:returnLobby', src)
     broadcastScoreboard()
+    refreshAllHud()
 end
+RegisterNetEvent('clutch:ffa:leave', function() leaveFFA(source) end)
 
-RegisterNetEvent('clutch:ffa:leave', function()
-    leaveFFA(source)
-end)
-
---- Mort signalée par la VICTIME (source). killerId = id serveur du tueur ou nil.
+-- ---------- Mort (signalée par la victime, validée serveur) ----------
 RegisterNetEvent('clutch:ffa:death', function(killerId, weaponHash)
     local victim = source
-    if not inFFA[victim] or dead[victim] then return end  -- pas en FFA ou déjà mort
+    if not inFFA[victim] or dead[victim] then return end
     dead[victim] = true
 
     sDeaths[victim] = (sDeaths[victim] or 0) + 1
     exports.clutch_stats:addDeath(victim)
     exports.clutch_killstreak:reset(victim)
 
-    -- Validation du tueur : doit être un AUTRE joueur, lui aussi en FFA.
     if killerId and killerId ~= victim and inFFA[killerId] then
         sKills[killerId] = (sKills[killerId] or 0) + 1
         exports.clutch_stats:addKill(killerId)
         exports.clutch_killstreak:addKill(killerId)
-        -- Killfeed vers tous les joueurs en FFA.
         local kName, vName = GetPlayerName(killerId) or 'Joueur', GetPlayerName(victim) or 'Joueur'
-        for s, _ in pairs(inFFA) do
+        for s in pairs(inFFA) do
             TriggerClientEvent('clutch:ffa:killfeed', s, kName, vName)
         end
+        pushHud(killerId)
     end
 
+    pushHud(victim)
     broadcastScoreboard()
 
-    -- Respawn différé (si le joueur est toujours en FFA au bout du délai).
     SetTimeout(FFA.RespawnDelay * 1000, function()
         if inFFA[victim] then spawnInArena(victim) end
     end)
 end)
 
---- Déconnexion : nettoyage propre.
+-- ---------- Déconnexion ----------
 AddEventHandler('playerDropped', function()
     local src = source
     if inFFA[src] then
         inFFA[src] = nil; dead[src] = nil; sKills[src] = nil; sDeaths[src] = nil
         broadcastScoreboard()
+        refreshAllHud()
     end
 end)
 
---- Export : un joueur est-il en FFA ? (utile aux autres modes / sécurité)
 exports('isInFFA', function(source) return inFFA[source] ~= nil end)

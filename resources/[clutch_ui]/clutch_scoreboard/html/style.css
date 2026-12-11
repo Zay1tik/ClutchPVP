@@ -1,0 +1,42 @@
+:root{
+    --panel:rgba(12,12,20,.92); --line:rgba(124,58,237,.35);
+    --violet:#7C3AED; --blue:#2563EB; --text:#f4f4fb; --muted:#9aa0b4;
+    --grad:linear-gradient(135deg,var(--violet),var(--blue));
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Rajdhani','Segoe UI',system-ui,sans-serif;}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden;user-select:none;}
+.hidden{display:none !important;}
+
+.board{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.96);
+    width:min(620px,70vw);max-height:72vh;padding:0 0 10px;color:var(--text);
+    background:var(--panel);backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+    opacity:0;transition:opacity .18s ease,transform .18s ease;
+}
+.board.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+
+.board-head{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 22px;background:var(--grad);}
+.board-head h1{font-size:22px;letter-spacing:2px;font-weight:700;color:#fff;}
+.board-head h1 span{opacity:.85;font-weight:400;}
+.board-head .count{font-size:12px;color:rgba(255,255,255,.85);letter-spacing:1px;}
+
+.board-cols,.row{display:grid;grid-template-columns:48px 1fr 70px 70px 80px;align-items:center;}
+.board-cols{padding:10px 22px;font-size:11px;letter-spacing:1px;color:var(--muted);
+    border-bottom:1px solid var(--line);}
+.board-cols .c-kills,.board-cols .c-deaths,.board-cols .c-kd,
+.row .kills,.row .deaths,.row .kd{text-align:center;}
+
+.board-rows{overflow-y:auto;max-height:52vh;}
+.row{padding:9px 22px;font-size:15px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.04);
+    animation:rowIn .18s ease;}
+.row:nth-child(1) .rank{color:var(--violet);}
+.row .rank{font-weight:700;color:var(--muted);}
+.row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row .kills{color:#fff;}
+.row .deaths{color:var(--muted);}
+.row .kd{color:var(--blue);font-variant-numeric:tabular-nums;}
+.row.me{background:linear-gradient(90deg,rgba(124,58,237,.18),transparent);}
+@keyframes rowIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}

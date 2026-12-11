@@ -39,6 +39,14 @@ ox_lib, oxmysql
 | clutch_stats | `addKill` / `addDeath` / `addResult` / `getStats` | stats persistantes (serveur) |
 | clutch_killstreak | `addKill(source)` / `reset(source)` / `getStreak(source)` | séries (serveur) |
 | clutch_ffa | `isInFFA(source)` | état FFA d'un joueur (serveur) |
+| clutch_hud | `notify(ntype, text)` | notification NUI (client) |
+
+## Interfaces NUI (Phase 5)
+- Events serveur → HUD : `clutch:hud:show` / `clutch:hud:set` / `clutch:hud:hide` (clutch_ffa pousse mode, kills, morts, K/D, série, joueurs — données réelles).
+- `clutch:ffa:killfeed` et `clutch:ffa:scoreboard` sont écoutés par clutch_hud / clutch_scoreboard (plus d'affichage natif).
+- `clutch:notify` (serveur ou local) → notification. Les killstreaks passent par là.
+- NUI d'affichage seul = pas de SetNuiFocus. Le focus/ESC/RegisterNUICallback seront utilisés pour le menu interactif (prochaine étape UI).
+- Aperçus visuels : `documentation/previews/`.
 
 ## Flux d'identification (Phase 2)
 1. `playerConnecting` → clutch_identity vérifie les bans (table `clutch_bans`) via deferrals.

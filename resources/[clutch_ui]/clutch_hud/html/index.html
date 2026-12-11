@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- HUD compétitif -->
+    <section id="hud" class="hud pos-top-right hidden">
+        <div class="hud-top">
+            <span id="hud-mode" class="mode">FFA</span>
+            <span id="hud-state" class="state">En cours</span>
+            <span id="hud-timer" class="timer">00:00</span>
+        </div>
+        <div class="hud-stats">
+            <div class="stat"><span class="label">KILLS</span><span id="hud-kills" class="value">0</span></div>
+            <div class="stat"><span class="label">MORTS</span><span id="hud-deaths" class="value">0</span></div>
+            <div class="stat"><span class="label">K/D</span><span id="hud-kd" class="value">0.00</span></div>
+            <div class="stat streak"><span class="label">SÉRIE</span><span id="hud-streak" class="value">0</span></div>
+        </div>
+        <div class="hud-bottom">
+            <span class="players"><i class="dot"></i><span id="hud-players">0</span> joueurs</span>
+        </div>
+    </section>
+
+    <!-- Killfeed -->
+    <section id="killfeed" class="killfeed"></section>
+
+    <!-- Notifications -->
+    <section id="notifs" class="notifs"></section>
+
+    <script src="app.js"></script>
+</body>
+</html>
