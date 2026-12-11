@@ -34,6 +34,11 @@ ox_lib, oxmysql
 | clutch_permissions | `setGrade(source, grade)` | attribution en mémoire (serveur) |
 | clutch_lobby | `enter()` / `leave()` / `isInLobby()` | état lobby du joueur (client) |
 | clutch_lobby | `getCount()` / `getPlayers()` | joueurs présents au lobby (serveur) |
+| clutch_identity | `setField(source, field, value)` | écrit un champ whitelisté en base (serveur) |
+| clutch_weapons | `giveLoadout(source, key?)` / `setPreferred` / `getPreferred` | loadouts (serveur) |
+| clutch_stats | `addKill` / `addDeath` / `addResult` / `getStats` | stats persistantes (serveur) |
+| clutch_killstreak | `addKill(source)` / `reset(source)` / `getStreak(source)` | séries (serveur) |
+| clutch_ffa | `isInFFA(source)` | état FFA d'un joueur (serveur) |
 
 ## Flux d'identification (Phase 2)
 1. `playerConnecting` → clutch_identity vérifie les bans (table `clutch_bans`) via deferrals.

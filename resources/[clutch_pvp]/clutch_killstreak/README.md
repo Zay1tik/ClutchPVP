@@ -1,11 +1,7 @@
 # clutch_killstreak
 
-Récompenses de série de kills (annonces, effets)
+Récompenses de série de kills (annonces, réinitialisation à la mort).
 
-**Statut :** structure créée en Phase 1. Implémentation prévue en **Phase 4**.
+**Statut :** implémenté en **Phase 4**. Effets visuels/sonores NUI en **Phase 5**.
 
-## Dépendances
-`clutch_core`
-
-## À implémenter
-Voir le cahier des charges (message initial) et `documentation/DEVELOPMENT.md`.
+Paliers dans `config.lua`. Exports serveur : `addKill`, `reset`, `getStreak`.

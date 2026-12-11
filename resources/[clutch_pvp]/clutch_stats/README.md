@@ -1,11 +1,7 @@
 # clutch_stats
 
-Statistiques persistantes et cache (K/D, victoires, temps)
+Statistiques persistantes (K/D, victoires, temps) et accès au cache.
 
-**Statut :** structure créée en Phase 1. Implémentation prévue en **Phase 6**.
+**Statut :** implémenté en **Phase 4**. S'appuie sur clutch_identity (profil + écriture base).
 
-## Dépendances
-`clutch_core,clutch_identity`
-
-## À implémenter
-Voir le cahier des charges (message initial) et `documentation/DEVELOPMENT.md`.
+Exports serveur : `addKill`, `addDeath`, `addResult('wins'|'losses')`, `getStats`.

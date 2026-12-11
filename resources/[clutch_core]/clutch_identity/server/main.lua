@@ -152,3 +152,20 @@ exports('setGrade', function(source, grade)
     pcall(function() exports.clutch_permissions:setGrade(source, grade) end)
     return true
 end)
+
+-- Champs modifiables en base (whitelist = sécurité, évite l'injection de colonne).
+local SETTABLE = {
+    kills=true, deaths=true, wins=true, losses=true, elo=true,
+    division=true, currency=true, grade=true, name=true, playtime=true,
+}
+
+--- Met à jour un champ du profil EN CACHE + EN BASE. Autoritaire serveur.
+--- Utilisé par clutch_stats (kills/morts), clutch_ranked (elo)... en Phase 4+.
+exports('setField', function(source, field, value)
+    if not SETTABLE[field] then return false end
+    local row = profiles[source]
+    if not row then return false end
+    row[field] = value
+    MySQL.update('UPDATE clutch_players SET ' .. field .. ' = ? WHERE id = ?', { value, row.id })
+    return true
+end)
