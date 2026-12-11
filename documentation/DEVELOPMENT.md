@@ -39,6 +39,7 @@ ox_lib, oxmysql
 | clutch_stats | `addKill` / `addDeath` / `addResult` / `getStats` | stats persistantes (serveur) |
 | clutch_killstreak | `addKill(source)` / `reset(source)` / `getStreak(source)` | séries (serveur) |
 | clutch_ffa | `isInFFA(source)` | état FFA d'un joueur (serveur) |
+| clutch_duel | `isInDuel(source)` | état duel d'un joueur (serveur) |
 | clutch_hud | `notify(ntype, text)` | notification NUI (client) |
 | clutch_identity | `flush(source)` | force l'écriture en base d'un joueur (serveur) |
 | clutch_stats | `recordMatch(source, data)` / `getHistory(source, limit)` | historique des matchs (serveur) |
@@ -56,6 +57,7 @@ ox_lib, oxmysql
 - `clutch:ffa:killfeed` et `clutch:ffa:scoreboard` sont écoutés par clutch_hud / clutch_scoreboard (plus d'affichage natif).
 - `clutch:notify` (serveur ou local) → notification. Les killstreaks passent par là.
 - NUI d'affichage seul = pas de SetNuiFocus. Le focus/ESC/RegisterNUICallback seront utilisés pour le menu interactif (prochaine étape UI).
+- Duel 1v1 : `clutch:duel:score` (barre de score) et `clutch:duel:end` (écran de fin) sont relayés à clutch_hud. Spawns/mort via `clutch:duel:spawn` / `clutch:duel:death` / `clutch:duel:return`.
 - Aperçus visuels : `documentation/previews/`.
 
 ## Flux d'identification (Phase 2)

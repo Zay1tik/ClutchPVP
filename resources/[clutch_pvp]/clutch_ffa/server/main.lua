@@ -68,6 +68,12 @@ end
 RegisterNetEvent('clutch:ffa:join', function(arenaKey)
     local src = source
     if inFFA[src] then return end
+    -- Interdit de rejoindre le FFA si un duel 1v1 est en cours.
+    local okDuel, inDuel = pcall(function() return exports.clutch_duel:isInDuel(src) end)
+    if okDuel and inDuel then
+        TriggerClientEvent('clutch:notify', src, 'bad', 'Termine ton duel avant de rejoindre le FFA.')
+        return
+    end
     if not FFA.Arenas[arenaKey] then arenaKey = FFA.DefaultArena end
     inFFA[src]   = arenaKey
     sKills[src]  = 0

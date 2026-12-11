@@ -17,6 +17,18 @@
         players: document.getElementById('hud-players'),
     };
     const killfeed = document.getElementById('killfeed');
+    const duelbar = document.getElementById('duelbar');
+    const endscreen = document.getElementById('endscreen');
+    const dEl = {
+        youName: document.getElementById('duel-you-name'),
+        you: document.getElementById('duel-you'),
+        opp: document.getElementById('duel-opp'),
+        oppName: document.getElementById('duel-opp-name'),
+        round: document.getElementById('duel-round'),
+        endTitle: document.getElementById('end-title'),
+        endScore: document.getElementById('end-score'),
+        endSub: document.getElementById('end-sub'),
+    };
     const notifs = document.getElementById('notifs');
 
     let timerSec = 0;
@@ -98,6 +110,32 @@
         while (notifs.children.length > 4) notifs.removeChild(notifs.firstChild);
     }
 
+    let endTimer = null;
+    function duelScore(d) {
+        dEl.youName.textContent = d.youName || 'Vous';
+        dEl.oppName.textContent = d.oppName || 'Adversaire';
+        dEl.you.textContent = d.you != null ? d.you : 0;
+        dEl.opp.textContent = d.opp != null ? d.opp : 0;
+        dEl.round.textContent = 'Manche ' + (d.round || 1);
+        duelbar.classList.remove('hidden');
+        requestAnimationFrame(() => duelbar.classList.add('show'));
+    }
+    function duelEnd(d) {
+        duelbar.classList.remove('show');
+        setTimeout(() => duelbar.classList.add('hidden'), 260);
+        dEl.endTitle.textContent = d.win ? 'VICTOIRE' : 'DÉFAITE';
+        dEl.endTitle.classList.toggle('lose', !d.win);
+        dEl.endScore.textContent = (d.you != null ? d.you : 0) + ' — ' + (d.opp != null ? d.opp : 0);
+        dEl.endSub.textContent = d.reason ? ('(' + d.reason + ')') : ('Adversaire : ' + (d.oppName || '???'));
+        endscreen.classList.remove('hidden');
+        requestAnimationFrame(() => endscreen.classList.add('show'));
+        if (endTimer) clearTimeout(endTimer);
+        endTimer = setTimeout(() => {
+            endscreen.classList.remove('show');
+            setTimeout(() => endscreen.classList.add('hidden'), 320);
+        }, 5000);
+    }
+
     window.addEventListener('message', (ev) => {
         const d = ev.data || {};
         switch (d.action) {
@@ -111,6 +149,8 @@
             case 'hud:hide':  hideHud(); break;
             case 'killfeed':  addKillfeed(d); break;
             case 'notify':    addNotif(d); break;
+            case 'duel:score': duelScore(d); break;
+            case 'duel:end':   duelEnd(d); break;
         }
     });
 })();

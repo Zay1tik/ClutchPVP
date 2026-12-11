@@ -28,6 +28,10 @@ RegisterNetEvent('clutch:ffa:killfeed', function(killer, victim)
     send('killfeed', { killer = killer, victim = victim })
 end)
 
+-- ---------- Duel 1v1 (score en direct + écran de fin) ----------
+RegisterNetEvent('clutch:duel:score', function(data) send('duel:score', data) end)
+RegisterNetEvent('clutch:duel:end',   function(data) send('duel:end', data) end)
+
 -- ---------- Notifications (locales ou serveur) ----------
 local function notify(ntype, text)
     send('notify', { ntype = ntype or 'info', text = text or '' })
