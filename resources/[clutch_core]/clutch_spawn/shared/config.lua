@@ -1,0 +1,5 @@
+Spawn = Spawn or {}
+-- Point de spawn du lobby (coordonnées d'exemple, à ajuster en Phase 3).
+Spawn.Lobby = { x = -1037.0, y = -2737.0, z = 20.17, heading = 328.0 }
+-- Modèle de personnage par défaut (freemode masculin).
+Spawn.PedModel = 'mp_m_freemode_01'

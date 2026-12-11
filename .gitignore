@@ -1,0 +1,14 @@
+# Secrets — ne JAMAIS versionner
+secrets.cfg
+*.key
+.env
+
+# Dépendances externes compilées (téléchargées séparément)
+resources/[standalone]/ox_lib/*
+!resources/[standalone]/ox_lib/README.md
+resources/[database]/oxmysql/*
+!resources/[database]/oxmysql/README.md
+
+# Logs & caches serveur
+*.log
+cache/
