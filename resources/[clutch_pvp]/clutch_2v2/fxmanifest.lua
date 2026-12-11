@@ -7,7 +7,7 @@ author 'CLUTCH PVP'
 description 'Mode 2v2 par équipe (s appuie sur clutch_teammatch)'
 version '0.8.0'
 
-dependencies { 'clutch_core', 'clutch_teammatch', 'clutch_teams' }
+dependencies { 'clutch_core', 'clutch_matchmaking' }
 
 shared_scripts {
     '@clutch_core/shared/config.lua',

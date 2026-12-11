@@ -41,7 +41,8 @@ ox_lib, oxmysql
 | clutch_ffa | `isInFFA(source)` | état FFA d'un joueur (serveur) |
 | clutch_duel | `isInDuel(source)` | état duel d'un joueur (serveur) |
 | clutch_teams | `getMembers`/`isInParty`/`isLeader`/`getSize`/`disband` | parties (serveur) |
-| clutch_teammatch | `registerMode`/`enqueue`/`dequeue`/`isInMatch` | moteur de match équipe (serveur) |
+| clutch_teammatch | `startMatch(cfg,teamA,teamB)` / `isInMatch(src)` | exécuteur de match + instances (serveur) |
+| clutch_matchmaking | `registerMode`/`enqueue`/`dequeue` | files + mise en relation ELO (serveur) |
 
 ## Modes par équipe 2v2/5v5 (Phase 8)
 - `clutch_teammatch` est un moteur générique : `clutch_2v2` et `clutch_5v5` ne font qu'enregistrer leur config (taille, manches, arènes) et exposer `/2v2`/`/5v5 queue|leave`.
@@ -49,6 +50,12 @@ ox_lib, oxmysql
 - **Équilibrage** : snake draft par ELO pour les solos ; parties complètes = équipe. Matchmaking avancé = Phase 9.
 - HUD : `clutch:team:score` / `clutch:team:end` réutilisent les widgets NUI du duel.
 - Exclusion mutuelle FFA / duel / match équipe (gardes croisées via les exports `isInFFA`/`isInDuel`/`isInMatch`).
+
+## Matchmaking (Phase 9)
+- `clutch_matchmaking` centralise les files 1v1/2v2/5v5. `clutch_teammatch` est devenu un pur exécuteur (`startMatch`). Les modes 2v2/5v5 enregistrent leur config auprès du matchmaking.
+- Mise en relation par ELO avec fenêtre élargissante (`EloBase`+`EloPerSec`×attente, plafond `EloMax`) → s'adapte à la population.
+- Anti-matchs fantômes : revérification de la disponibilité de chaque joueur juste avant `startMatch`. Prune des unités dont un membre est indisponible.
+- Commandes : `/queue <mode>`, `/cancel`, `/1v1 queue|leave`, `/2v2`, `/5v5`.
 | clutch_hud | `notify(ntype, text)` | notification NUI (client) |
 | clutch_identity | `flush(source)` | force l'écriture en base d'un joueur (serveur) |
 | clutch_stats | `recordMatch(source, data)` / `getHistory(source, limit)` | historique des matchs (serveur) |

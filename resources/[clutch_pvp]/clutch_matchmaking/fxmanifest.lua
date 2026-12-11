@@ -4,10 +4,15 @@ lua54 'yes'
 
 name 'clutch_matchmaking'
 author 'CLUTCH PVP'
-description 'Files d\'attente et attribution d\'instances (1v1/2v2/5v5)'
-version '0.1.0'
+description 'Matchmaking central : files 1v1/2v2/5v5, groupes, ELO, anti-ghost, instances'
+version '0.9.0'
 
-dependencies { 'clutch_core', 'clutch_ranked', }
+dependencies {
+    'clutch_core', 'clutch_identity', 'clutch_teams', 'clutch_teammatch',
+}
 
--- Scripts ajoutés à la Phase 9. Ressource déclarée dès la Phase 1 pour figer
--- l'architecture et les dépendances.
+shared_scripts {
+    '@clutch_core/shared/config.lua',
+    'shared/config.lua',
+}
+server_scripts { 'server/main.lua' }

@@ -1,11 +1,23 @@
 # clutch_matchmaking
 
-Files d'attente et attribution d'instances (1v1/2v2/5v5)
+Matchmaking central : files 1v1 / 2v2 / 5v5, groupes, ELO, anti-ghost, instances.
 
-**Statut :** structure créée en Phase 1. Implémentation prévue en **Phase 9**.
+**Statut :** implémenté en **Phase 9**. Consolide les files amorcées en Phase 8.
 
-## Dépendances
-`clutch_core,clutch_ranked`
+## Rôle
+- Files par mode, **groupes** (parties clutch_teams), **mise en relation par ELO**
+  avec **fenêtre qui s'élargit** avec l'attente (s'adapte à la population).
+- **Annulation** (`/cancel`), **détection des joueurs indisponibles** (prune),
+  **protection anti-matchs fantômes** (revérification juste avant le lancement).
+- Délègue l'exécution (instances, rounds) à `clutch_teammatch:startMatch`.
+- Le 1v1 matchmaké = match d'équipe de taille 1 (réutilise le moteur). Le
+  `/duel invite` entre amis reste séparé.
 
-## À implémenter
-Voir le cahier des charges (message initial) et `documentation/DEVELOPMENT.md`.
+## Commandes
+`/queue <1v1|2v2|5v5>` · `/cancel` · `/1v1 queue|leave` · (`/2v2`, `/5v5` délèguent ici).
+
+## Exports serveur
+`registerMode(key, cfg)`, `enqueue(src, key)`, `dequeue(src)`.
+
+## Paramètres (shared/config.lua)
+`TickInterval`, `EloBase`, `EloPerSec`, `EloMax`, `Mode1v1`.
