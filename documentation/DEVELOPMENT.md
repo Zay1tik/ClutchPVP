@@ -40,6 +40,16 @@ ox_lib, oxmysql
 | clutch_killstreak | `addKill(source)` / `reset(source)` / `getStreak(source)` | séries (serveur) |
 | clutch_ffa | `isInFFA(source)` | état FFA d'un joueur (serveur) |
 | clutch_hud | `notify(ntype, text)` | notification NUI (client) |
+| clutch_identity | `flush(source)` | force l'écriture en base d'un joueur (serveur) |
+| clutch_stats | `recordMatch(source, data)` / `getHistory(source, limit)` | historique des matchs (serveur) |
+
+## Cache & écritures groupées (Phase 6)
+- `clutch_identity` garde le profil en **cache** (source de vérité en jeu, lectures instantanées via `getProfile`/`getField`).
+- Les mutations (`setField`, donc `clutch_stats:addKill/addDeath`) marquent des champs « dirty » et NE touchent PAS la base immédiatement.
+- Un **flush** écrit tous les champs dirty en **UNE requête par joueur** : périodiquement (`Identity.FlushInterval`, défaut 30 s), à la déconnexion (await), et à l'arrêt de la ressource (`onResourceStop`).
+- Le **temps de jeu** s'accumule à chaque flush (robuste aux crashs).
+- `grade` (action admin) reste en écriture immédiate via `setGrade`.
+- Base : `database/schema.sql` (installation neuve) ; `database/migrations/001_phase6_history.sql` (mise à jour d'une base existante).
 
 ## Interfaces NUI (Phase 5)
 - Events serveur → HUD : `clutch:hud:show` / `clutch:hud:set` / `clutch:hud:hide` (clutch_ffa pousse mode, kills, morts, K/D, série, joueurs — données réelles).

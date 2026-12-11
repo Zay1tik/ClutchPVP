@@ -1,46 +1,39 @@
---[[ clutch_identity — SERVEUR (Phase 2).
-     Responsabilités :
-       - vérifier les bannissements à la connexion (deferrals) ;
-       - extraire l'identifiant stable du joueur ;
-       - charger OU créer son profil dans la table clutch_players ;
-       - garder le profil en cache serveur (source de vérité) ;
-       - suivre le temps de jeu de la session ;
-       - envoyer un profil « public » (sûr) au client ;
-       - exposer des exports aux autres ressources.
-     Dépendances runtime : oxmysql (MySQL), clutch_permissions (grade), clutch_core (log). ]]
+--[[ clutch_identity — SERVEUR (Phase 2 + cache/batch Phase 6).
+     Profil persistant complet par joueur + CACHE autoritaire + écritures
+     GROUPÉES en base (anti-spam SQL).
+     Principe :
+       - le cache (profiles) est la vérité en jeu ; lectures instantanées ;
+       - les mutations marquent des champs « sales » (dirty) ;
+       - un flush périodique, à la déconnexion et à l'arrêt écrit en UNE requête
+         par joueur (au lieu d'un UPDATE par kill) ;
+       - le temps de jeu s'accumule à chaque flush (robuste aux crashs). ]]
 
-local profiles = {}      -- [source] = ligne SQL complète (table clutch_players)
-local sessionStart = {}  -- [source] = os.time() au chargement du profil
+local profiles         = {}  -- [source] = ligne SQL (clutch_players)
+local dirty            = {}  -- [source] = { champ = true, ... }
+local sessionStart     = {}  -- [source] = os.time() au chargement
+local lastPlaytimeSync = {}  -- [source] = dernier os.time() comptabilisé
 
 local function coreLog(level, msg)
-    -- Passe par le log centralisé de clutch_core si dispo, sinon print.
     local ok = pcall(function() exports.clutch_core:log(level, msg) end)
     if not ok then print(('[clutch_identity][%s] %s'):format(level:upper(), msg)) end
 end
 
---- Extrait l'identifiant primaire (ex: license:xxxx) d'un joueur connecté.
 local function getIdentifier(source)
     local wanted = Identity.PrimaryIdentifier
     for _, id in ipairs(GetPlayerIdentifiers(source) or {}) do
-        if id:sub(1, #wanted + 1) == (wanted .. ':') then
-            return id
-        end
+        if id:sub(1, #wanted + 1) == (wanted .. ':') then return id end
     end
     return nil
 end
 exports('getIdentifier', getIdentifier)
 
---- Construit le sous-ensemble sûr envoyé au client.
 local function toPublic(row)
     local pub = {}
-    for _, field in ipairs(Identity.PublicFields) do
-        pub[field] = row[field]
-    end
+    for _, field in ipairs(Identity.PublicFields) do pub[field] = row[field] end
     pub.kd = Clutch.kd(row.kills or 0, row.deaths or 0)
     return pub
 end
 
---- Charge le profil depuis la base, le crée s'il n'existe pas. Renvoie la ligne SQL.
 local function loadOrCreate(identifier, playerName)
     local row = MySQL.single.await('SELECT * FROM clutch_players WHERE identifier = ?', { identifier })
     if not row then
@@ -54,7 +47,58 @@ local function loadOrCreate(identifier, playerName)
     return row
 end
 
--- ---------- Vérification de ban à la connexion (deferrals) ----------
+-- ---------- Champs modifiables + marquage dirty ----------
+local SETTABLE = {
+    kills=true, deaths=true, wins=true, losses=true, elo=true,
+    division=true, currency=true, grade=true, name=true, playtime=true,
+}
+
+local function markDirty(src, field, value)
+    local row = profiles[src]
+    if not row then return false end
+    row[field] = value
+    dirty[src] = dirty[src] or {}
+    dirty[src][field] = true
+    return true
+end
+
+--- Écrit en base les champs sales d'un joueur, en UNE requête. Comptabilise
+--- aussi le temps de jeu écoulé depuis le dernier flush.
+local function flush(src, awaitWrite)
+    local row = profiles[src]
+    if not row then return end
+
+    -- Accumulation du temps de jeu (robuste : à chaque flush, pas qu'à la déco).
+    local now = os.time()
+    local last = lastPlaytimeSync[src] or sessionStart[src] or now
+    local delta = now - last
+    if delta > 0 then
+        row.playtime = (row.playtime or 0) + delta
+        dirty[src] = dirty[src] or {}
+        dirty[src].playtime = true
+        lastPlaytimeSync[src] = now
+    end
+
+    if not dirty[src] or not next(dirty[src]) then return end
+
+    local sets, params = {}, {}
+    for field in pairs(dirty[src]) do
+        sets[#sets + 1] = field .. ' = ?'
+        params[#params + 1] = row[field]
+    end
+    sets[#sets + 1] = 'last_seen = NOW()'
+    params[#params + 1] = row.id
+
+    local q = 'UPDATE clutch_players SET ' .. table.concat(sets, ', ') .. ' WHERE id = ?'
+    if awaitWrite then MySQL.update.await(q, params) else MySQL.update(q, params) end
+    dirty[src] = {}
+end
+
+local function flushAll(awaitWrite)
+    for src in pairs(profiles) do flush(src, awaitWrite) end
+end
+
+-- ---------- Ban-check à la connexion ----------
 AddEventHandler('playerConnecting', function(name, setKickReason, deferrals)
     local src = source
     deferrals.defer()
@@ -76,15 +120,13 @@ AddEventHandler('playerConnecting', function(name, setKickReason, deferrals)
         deferrals.done('Vous êtes banni de CLUTCH PVP : ' .. (ban.reason or 'Non spécifié') .. suffix)
         return
     end
-
     deferrals.done()
 end)
 
--- ---------- Chargement du profil quand le client est prêt ----------
+-- ---------- Chargement du profil ----------
 RegisterNetEvent('clutch:identity:clientReady', function()
     local src = source
     if profiles[src] then
-        -- Déjà chargé : on renvoie simplement le cache (évite le spam/exploit).
         TriggerClientEvent('clutch:identity:loaded', src, toPublic(profiles[src]))
         return
     end
@@ -97,75 +139,71 @@ RegisterNetEvent('clutch:identity:clientReady', function()
 
     local playerName = GetPlayerName(src) or Identity.DefaultName
     local row = loadOrCreate(identifier, playerName)
-
-    -- Met à jour le pseudo et last_seen à chaque connexion.
     MySQL.update.await('UPDATE clutch_players SET name = ?, last_seen = NOW() WHERE id = ?', { playerName, row.id })
     row.name = playerName
 
-    profiles[src] = row
-    sessionStart[src] = os.time()
+    profiles[src]         = row
+    dirty[src]            = {}
+    sessionStart[src]     = os.time()
+    lastPlaytimeSync[src] = os.time()
 
-    -- Transmet le grade à clutch_permissions (autorité en mémoire côté serveur).
     pcall(function() exports.clutch_permissions:setGrade(src, row.grade) end)
 
     TriggerClientEvent('clutch:identity:loaded', src, toPublic(row))
     coreLog('info', ('Profil chargé : %s (ELO %s, grade %s)'):format(playerName, row.elo, row.grade))
 end)
 
--- ---------- Sauvegarde du temps de jeu au départ ----------
+-- ---------- Flush périodique (anti-spam SQL) ----------
+CreateThread(function()
+    local interval = (Identity.FlushInterval or 30) * 1000
+    while true do
+        Wait(interval)
+        flushAll(false)
+    end
+end)
+
+-- ---------- Déconnexion : persiste puis libère le cache ----------
 AddEventHandler('playerDropped', function()
     local src = source
-    local row = profiles[src]
-    if row and sessionStart[src] then
-        local delta = os.time() - sessionStart[src]
-        if delta > 0 then
-            MySQL.update('UPDATE clutch_players SET playtime = playtime + ?, last_seen = NOW() WHERE id = ?', { delta, row.id })
-        end
-    end
-    profiles[src] = nil
-    sessionStart[src] = nil
+    flush(src, true)  -- await : garantit l'écriture avant de vider le cache
+    profiles[src]         = nil
+    dirty[src]            = nil
+    sessionStart[src]     = nil
+    lastPlaytimeSync[src] = nil
 end)
 
--- ---------- Exports pour les autres ressources ----------
-
---- Renvoie le profil complet en cache (table SQL) ou nil si non chargé.
-exports('getProfile', function(source)
-    return profiles[source]
+-- ---------- Arrêt de la ressource (restart/stop serveur) : tout persister ----------
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    flushAll(true)
 end)
 
---- Lit un champ du profil en cache. default si absent.
+-- ---------- Exports ----------
+exports('getProfile', function(source) return profiles[source] end)
+
 exports('getField', function(source, field, default)
     local row = profiles[source]
     if not row then return default end
-    local value = row[field]
-    if value == nil then return default end
-    return value
+    local v = row[field]
+    if v == nil then return default end
+    return v
 end)
 
---- Met à jour le grade d'un joueur EN BASE + en cache + côté permissions.
---- Appelé par le panel admin (Phase 11). Autoritaire serveur uniquement.
+--- Écrit un champ (whitelist) dans le cache + marque dirty (persistance groupée).
+exports('setField', function(source, field, value)
+    if not SETTABLE[field] then return false end
+    return markDirty(source, field, value)
+end)
+
+--- Force l'écriture immédiate d'un joueur (ex: après une action admin critique).
+exports('flush', function(source) flush(source, false) end)
+
+--- Grade : écriture IMMÉDIATE (action admin, faible fréquence) + cache + permissions.
 exports('setGrade', function(source, grade)
     local row = profiles[source]
     if not row then return false end
     row.grade = grade
     MySQL.update('UPDATE clutch_players SET grade = ? WHERE id = ?', { grade, row.id })
     pcall(function() exports.clutch_permissions:setGrade(source, grade) end)
-    return true
-end)
-
--- Champs modifiables en base (whitelist = sécurité, évite l'injection de colonne).
-local SETTABLE = {
-    kills=true, deaths=true, wins=true, losses=true, elo=true,
-    division=true, currency=true, grade=true, name=true, playtime=true,
-}
-
---- Met à jour un champ du profil EN CACHE + EN BASE. Autoritaire serveur.
---- Utilisé par clutch_stats (kills/morts), clutch_ranked (elo)... en Phase 4+.
-exports('setField', function(source, field, value)
-    if not SETTABLE[field] then return false end
-    local row = profiles[source]
-    if not row then return false end
-    row[field] = value
-    MySQL.update('UPDATE clutch_players SET ' .. field .. ' = ? WHERE id = ?', { value, row.id })
     return true
 end)

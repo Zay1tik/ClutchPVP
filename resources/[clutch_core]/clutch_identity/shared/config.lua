@@ -16,3 +16,6 @@ Identity.PublicFields = {
     'name', 'kills', 'deaths', 'wins', 'losses',
     'elo', 'division', 'playtime', 'currency', 'grade',
 }
+
+-- Intervalle (secondes) d'écriture groupée des stats en base (anti-spam SQL).
+Identity.FlushInterval = 30

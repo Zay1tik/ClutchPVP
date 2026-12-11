@@ -85,6 +85,11 @@ end)
 -- ---------- Sortie → lobby ----------
 local function leaveFFA(src)
     if not inFFA[src] then return end
+    -- Enregistre la session FFA dans l'historique (mode sans victoire/défaite : result nil).
+    exports.clutch_stats:recordMatch(src, {
+        mode = 'ffa', result = nil,
+        kills = sKills[src] or 0, deaths = sDeaths[src] or 0,
+    })
     inFFA[src] = nil; dead[src] = nil; sKills[src] = nil; sDeaths[src] = nil
     TriggerClientEvent('clutch:hud:hide', src)
     TriggerClientEvent('clutch:ffa:returnLobby', src)

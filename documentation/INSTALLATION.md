@@ -27,6 +27,12 @@ Après ça, chaque dossier doit contenir un `fxmanifest.lua`.
    ```
    (ou importe `database/schema.sql` via phpMyAdmin / Adminer de ton hébergeur).
 
+   **Mise à jour d'une base existante** (si tu avais déjà appliqué un ancien schéma) :
+   applique les migrations du dossier `database/migrations/` dans l'ordre, ex :
+   ```bash
+   mysql -u clutch -p clutch_pvp < database/migrations/001_phase6_history.sql
+   ```
+
 ## 4. Configurer les secrets
 ```bash
 cp secrets.example.cfg secrets.cfg

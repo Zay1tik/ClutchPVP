@@ -34,14 +34,14 @@ CREATE TABLE IF NOT EXISTS `clutch_match_history` (
     `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `player_id`   INT UNSIGNED    NOT NULL,
     `mode`        VARCHAR(16)     NOT NULL,             -- ffa | duel | 2v2 | 5v5
-    `result`      ENUM('win','loss','draw') NOT NULL,
+    `result`      ENUM('win','loss','draw') NULL DEFAULT NULL,  -- NULL = mode sans victoire/défaite (FFA)
     `kills`       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     `deaths`      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     `elo_before`  INT             NOT NULL DEFAULT 0,
     `elo_after`   INT             NOT NULL DEFAULT 0,
     `played_at`   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    KEY `idx_player` (`player_id`),
+    KEY `idx_player_time` (`player_id`, `played_at`),  -- historique rapide (WHERE player_id ORDER BY played_at)
     KEY `idx_mode` (`mode`),
     CONSTRAINT `fk_match_player` FOREIGN KEY (`player_id`)
         REFERENCES `clutch_players` (`id`) ON DELETE CASCADE

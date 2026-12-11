@@ -49,3 +49,37 @@ exports('getStats', function(source)
         losses = p.losses or 0,
     }
 end)
+
+-- ---------- Historique des matchs (Phase 6) ----------
+
+--- Enregistre un match dans clutch_match_history.
+--- data = { mode, result (nil|'win'|'loss'|'draw'), kills, deaths, elo_before, elo_after }
+exports('recordMatch', function(source, data)
+    local p = profile(source)
+    if not p or not data then return false end
+    MySQL.insert([[
+        INSERT INTO clutch_match_history
+            (player_id, mode, result, kills, deaths, elo_before, elo_after)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    ]], {
+        p.id, data.mode or 'ffa', data.result,
+        data.kills or 0, data.deaths or 0,
+        data.elo_before or p.elo or 0, data.elo_after or p.elo or 0,
+    })
+    return true
+end)
+
+--- Lit l'historique récent d'un joueur (pour le profil, Phase 6+).
+--- Renvoie une liste de lignes (await : appeler dans un thread).
+exports('getHistory', function(source, limit)
+    local p = profile(source)
+    if not p then return {} end
+    limit = math.min(math.max(tonumber(limit) or 10, 1), 50)
+    return MySQL.query.await([[
+        SELECT mode, result, kills, deaths, elo_before, elo_after, played_at
+        FROM clutch_match_history
+        WHERE player_id = ?
+        ORDER BY played_at DESC
+        LIMIT ?
+    ]], { p.id, limit }) or {}
+end)
