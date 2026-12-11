@@ -81,17 +81,26 @@ local function endMatch(matchId, winnerTeam)
     local wScore, lScore = m.scoreA, m.scoreB
     if winnerTeam == 'B' then wScore, lScore = m.scoreB, m.scoreA end
 
+    -- Match classé : applique l'ELO (calcul centralisé serveur) AVANT l'historique.
+    local deltas = {}
+    if m.ranked then
+        local ok, d = pcall(function() return exports.clutch_ranked:applyMatch(winners, losers) end)
+        if ok and d then deltas = d end
+    end
+    local function eloB(s) return deltas[s] and deltas[s].before or nil end
+    local function eloA(s) return deltas[s] and deltas[s].after or nil end
+
     for _, s in ipairs(winners) do
         if GetPlayerName(s) then
             exports.clutch_stats:addResult(s, 'wins')
-            exports.clutch_stats:recordMatch(s, { mode = m.mode, result = 'win', kills = wScore, deaths = lScore })
+            exports.clutch_stats:recordMatch(s, { mode = m.mode, result = 'win', kills = wScore, deaths = lScore, elo_before = eloB(s), elo_after = eloA(s) })
             TriggerClientEvent('clutch:team:end', s, { win = true, you = wScore, opp = lScore, oppName = 'Ennemis' })
         end
     end
     for _, s in ipairs(losers) do
         if GetPlayerName(s) then
             exports.clutch_stats:addResult(s, 'losses')
-            exports.clutch_stats:recordMatch(s, { mode = m.mode, result = 'loss', kills = lScore, deaths = wScore })
+            exports.clutch_stats:recordMatch(s, { mode = m.mode, result = 'loss', kills = lScore, deaths = wScore, elo_before = eloB(s), elo_after = eloA(s) })
             TriggerClientEvent('clutch:team:end', s, { win = false, you = lScore, opp = wScore, oppName = 'Alliés' })
         end
     end
@@ -155,7 +164,7 @@ exports('startMatch', function(cfg, teamA, teamB)
         rounds = cfg.rounds, winsNeeded = math.floor(cfg.rounds / 2) + 1,
         roundDelay = cfg.roundDelay or 3, protection = cfg.protection or 3,
         scoreA = 0, scoreB = 0, round = 0, roundState = 'pending',
-        bucket = bucket, alive = {},
+        bucket = bucket, alive = {}, ranked = cfg.ranked or false,
     }
     for _, s in ipairs(all) do
         playerMatch[s] = matchId
@@ -175,6 +184,11 @@ AddEventHandler('playerDropped', function()
     local m = matches[matchId]
     playerMatch[src] = nil
     if not m then return end
+    -- Abandon d'un match classé : pénalité ELO robuste (appliquée même hors-ligne).
+    if m.ranked then
+        local ok, id = pcall(function() return exports.clutch_identity:getIdentifier(src) end)
+        if ok and id then pcall(function() exports.clutch_ranked:queueAbandon(id) end) end
+    end
     m.alive[src] = false
     if m.roundState == 'active' then
         local vTeam = teamOf(m, src)

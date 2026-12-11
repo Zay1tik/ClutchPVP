@@ -4,10 +4,17 @@ lua54 'yes'
 
 name 'clutch_ranked'
 author 'CLUTCH PVP'
-description 'Système Ranked / ELO autoritaire, divisions et saisons'
-version '0.1.0'
+description 'Système Ranked / ELO (calcul serveur), divisions, saisons, classements'
+version '0.10.0'
 
-dependencies { 'clutch_core', 'clutch_stats', }
+dependencies { 'clutch_core', 'clutch_identity', 'clutch_permissions', 'oxmysql' }
 
--- Scripts ajoutés à la Phase 10. Ressource déclarée dès la Phase 1 pour figer
--- l'architecture et les dépendances.
+shared_scripts {
+    '@clutch_core/shared/config.lua',
+    '@clutch_core/shared/utils.lua',
+    'config.lua',
+}
+server_scripts {
+    '@oxmysql/lib/MySQL.lua',
+    'server/main.lua',
+}

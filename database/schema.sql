@@ -20,13 +20,18 @@ CREATE TABLE IF NOT EXISTS `clutch_players` (
     `division`      VARCHAR(16)  NOT NULL DEFAULT 'Silver',
     `playtime`      INT UNSIGNED NOT NULL DEFAULT 0,    -- secondes
     `currency`      INT UNSIGNED NOT NULL DEFAULT 0,    -- monnaie boutique
+    `season_elo`    INT          NOT NULL DEFAULT 1000, -- ELO de la saison courante
+    `season_wins`   INT UNSIGNED NOT NULL DEFAULT 0,
+    `season_losses` INT UNSIGNED NOT NULL DEFAULT 0,
+    `ranked_abandons` INT UNSIGNED NOT NULL DEFAULT 0,
     `grade`         VARCHAR(16)  NOT NULL DEFAULT 'player',
     `created_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `last_seen`     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uniq_identifier` (`identifier`),
     KEY `idx_elo` (`elo`),            -- classements rapides
-    KEY `idx_kills` (`kills`)
+    KEY `idx_kills` (`kills`),
+    KEY `idx_season_elo` (`season_elo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Historique des matchs (sections 10, 13) ----------
@@ -84,5 +89,24 @@ CREATE TABLE IF NOT EXISTS `clutch_player_cosmetics` (
     CONSTRAINT `fk_cosmetic_player` FOREIGN KEY (`player_id`)
         REFERENCES `clutch_players` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- Pénalités ELO en attente (abandons hors-ligne) ----------
+CREATE TABLE IF NOT EXISTS `clutch_ranked_penalties` (
+    `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `identifier` VARCHAR(64)  NOT NULL,
+    `elo_delta`  INT          NOT NULL,
+    `reason`     VARCHAR(64)  NOT NULL DEFAULT 'abandon',
+    `created_at` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_pen_identifier` (`identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- Métadonnées serveur (saison courante...) ----------
+CREATE TABLE IF NOT EXISTS `clutch_meta` (
+    `k` VARCHAR(32)  NOT NULL,
+    `v` VARCHAR(255) NOT NULL,
+    PRIMARY KEY (`k`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT IGNORE INTO `clutch_meta` (`k`, `v`) VALUES ('season', '1');
 
 SET FOREIGN_KEY_CHECKS = 1;

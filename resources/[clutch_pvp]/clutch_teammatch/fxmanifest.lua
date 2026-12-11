@@ -8,7 +8,7 @@ description 'Moteur générique de match par équipe (rounds, instances, score) 
 version '0.8.0'
 
 dependencies {
-    'clutch_core', 'clutch_lobby', 'clutch_weapons', 'clutch_stats',
+    'clutch_core', 'clutch_identity', 'clutch_lobby', 'clutch_weapons', 'clutch_stats',
 }
 
 shared_scripts {

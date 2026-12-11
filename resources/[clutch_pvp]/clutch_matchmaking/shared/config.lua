@@ -8,7 +8,7 @@ Matchmaking.EloMax       = 1200  -- fenêtre max (au-delà : on matche quoi qu'i
 
 -- Config du 1v1 matchmaké (match d'équipe de taille 1 exécuté par clutch_teammatch).
 Matchmaking.Mode1v1 = {
-    mode = '1v1', size = 1, rounds = 5, roundDelay = 3, protection = 2,
+    mode = '1v1', size = 1, rounds = 5, roundDelay = 3, protection = 2, ranked = true,
     arenas = {
         {
             label = 'Arène 1v1',

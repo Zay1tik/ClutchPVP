@@ -51,6 +51,7 @@ end
 local SETTABLE = {
     kills=true, deaths=true, wins=true, losses=true, elo=true,
     division=true, currency=true, grade=true, name=true, playtime=true,
+    season_elo=true, season_wins=true, season_losses=true, ranked_abandons=true,
 }
 
 local function markDirty(src, field, value)
@@ -148,6 +149,8 @@ RegisterNetEvent('clutch:identity:clientReady', function()
     lastPlaytimeSync[src] = os.time()
 
     pcall(function() exports.clutch_permissions:setGrade(src, row.grade) end)
+    -- Applique les pénalités ELO d'abandon en attente (subies hors-ligne).
+    pcall(function() exports.clutch_ranked:applyPending(src) end)
 
     TriggerClientEvent('clutch:identity:loaded', src, toPublic(row))
     coreLog('info', ('Profil chargé : %s (ELO %s, grade %s)'):format(playerName, row.elo, row.grade))

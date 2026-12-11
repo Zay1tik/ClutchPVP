@@ -1,4 +1,5 @@
 Mode5v5 = {
+    ranked = true,
     size = 5,
     rounds = 7,          -- best-of 7 (premier à 4)
     roundDelay = 4,
