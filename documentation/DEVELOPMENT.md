@@ -32,6 +32,8 @@ ox_lib, oxmysql
 | clutch_permissions | `getGrade(source)` | grade d'un joueur (serveur) |
 | clutch_permissions | `hasPermission(source, grade)` | contrôle de droits (serveur) |
 | clutch_permissions | `setGrade(source, grade)` | attribution en mémoire (serveur) |
+| clutch_lobby | `enter()` / `leave()` / `isInLobby()` | état lobby du joueur (client) |
+| clutch_lobby | `getCount()` / `getPlayers()` | joueurs présents au lobby (serveur) |
 
 ## Flux d'identification (Phase 2)
 1. `playerConnecting` → clutch_identity vérifie les bans (table `clutch_bans`) via deferrals.
