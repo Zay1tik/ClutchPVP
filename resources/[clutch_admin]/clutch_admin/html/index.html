@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>CLUTCH Admin</title>
+</head>
+<body>
+    <div id="overlay" class="hidden">
+        <div id="panel">
+            <header>
+                <div class="brand">CLUTCH <span>ADMIN</span></div>
+                <div class="who"><span id="myGrade" class="badge">—</span></div>
+                <button id="close" title="Fermer (Échap)">✕</button>
+            </header>
+
+            <div class="body">
+                <!-- Colonne gauche : liste des joueurs -->
+                <section class="left">
+                    <input id="search" type="text" placeholder="Rechercher un joueur…" autocomplete="off">
+                    <div id="players" class="list"></div>
+                </section>
+
+                <!-- Colonne droite : fiche + actions -->
+                <section class="right">
+                    <div id="selnone" class="placeholder">Sélectionne un joueur dans la liste.</div>
+
+                    <div id="sel" class="hidden">
+                        <div class="selhead">
+                            <div>
+                                <div id="selName" class="selname">—</div>
+                                <div id="selMeta" class="selmeta">—</div>
+                            </div>
+                            <button id="btnInfo" class="ghost" data-act="info">Fiche détaillée</button>
+                        </div>
+
+                        <div id="infoBox" class="infobox hidden"></div>
+
+                        <div class="actions">
+                            <button class="act" data-act="tp"      data-need="teleport">TP vers</button>
+                            <button class="act" data-act="bring"   data-need="teleport">Ramener</button>
+                            <button class="act" data-act="heal"    data-need="heal">Soigner</button>
+                            <button class="act warn" data-act="kick" data-need="kick">Kick</button>
+                            <button class="act warn" data-act="banTemp" data-need="banTemp">Ban temp</button>
+                            <button class="act danger" data-act="banPerm" data-need="banPerm">Ban perm</button>
+                            <button class="act" data-act="resetStats" data-need="resetStats">Reset stats</button>
+                        </div>
+
+                        <div class="forms">
+                            <div class="frow" data-need="setGrade">
+                                <label>Grade</label>
+                                <select id="gradeSel"></select>
+                                <button class="mini" data-act="setGrade">Appliquer</button>
+                            </div>
+                            <div class="frow" data-need="setElo">
+                                <label>ELO</label>
+                                <input id="eloVal" type="number" min="0" placeholder="1000">
+                                <button class="mini" data-act="setElo">Définir</button>
+                            </div>
+                            <div class="frow" data-need="currency">
+                                <label>Monnaie</label>
+                                <input id="curVal" type="number" placeholder="+500 / -500">
+                                <button class="mini" data-act="currency">Créditer</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Pied : déban par identifiant + logs -->
+            <footer>
+                <div class="unban" data-need="unban">
+                    <input id="unbanId" type="text" placeholder="Identifiant à débannir (license:...)" autocomplete="off">
+                    <button id="btnUnban">Débannir</button>
+                    <button id="btnRefresh" class="ghost">↻ Rafraîchir</button>
+                </div>
+                <div id="logsWrap" class="logs" data-need="logs">
+                    <div class="logs-title">Journal des actions</div>
+                    <div id="logs"></div>
+                </div>
+            </footer>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

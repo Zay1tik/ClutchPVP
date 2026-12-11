@@ -22,6 +22,23 @@ end
 exports('getGrade', getGrade)
 exports('hasPermission', hasPermission)
 
+--- Poids numérique d'un grade (0 pour 'player' ou inconnu). Sert au panel admin
+--- pour comparer deux grades SANS jamais exposer la table au client.
+local function gradeWeight(grade)
+    local g = Perms.Grades[grade]
+    return g and g.weight or 0
+end
+exports('getWeight', gradeWeight)
+
+--- Poids du grade courant d'un joueur connecté.
+exports('getWeightOf', function(source) return gradeWeight(getGrade(source)) end)
+
+--- Libellé affichable d'un grade ('Joueur' par défaut).
+exports('getLabel', function(grade)
+    local g = Perms.Grades[grade]
+    return g and g.label or 'Joueur'
+end)
+
 --- Attribution en mémoire (sera relié à la base + ACE en Phase 11).
 exports('setGrade', function(source, grade)
     if grade ~= 'player' and not Perms.Grades[grade] then return false end
